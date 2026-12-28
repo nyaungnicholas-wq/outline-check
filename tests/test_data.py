@@ -34,6 +34,16 @@ def test_counts():
     assert round((523 - 350) / 523 * 100, 1) == 33.1
 
 
+def test_each_method_adds_up():
+    """Both methods must split all homes into groups that add up to their headline number."""
+    alone = Counter("missing" if h["code"] == "missing" else "disagree" if h["alone"] < .5 else "pass" for h in H)
+    assert alone == {"pass": 1328, "disagree": 248, "missing": 275} and alone["disagree"] + alone["missing"] == 523
+    cleared = sum(h["alone"] < .5 and h["ok"] for h in H)
+    added = sum(h["alone"] >= .5 and not h["ok"] for h in H)
+    assert (cleared, added) == (175, 2) and cleared - added == 523 - 350
+    return "grouping clears 175 flags and adds 2"
+
+
 def test_same_as_version_1():
     old = json.loads((ROOT.parent / "stand-v1-backup/results.json").read_text())["homes"]
     for a, b in zip(old, H, strict=True):

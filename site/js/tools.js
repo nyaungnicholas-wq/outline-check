@@ -1,5 +1,5 @@
 // Search, measuring, the comparison slider, map buttons and shortcuts.
-import { S, $, on, emit, select, setMode, num, m, esc, calm, phone, CLASS, classOf, pct, ll, STATUS } from './core.js';
+import { S, $, on, emit, select, setMode, num, m, esc, calm, phone, CLASS, classOf, paint, share, pct, ll, STATUS } from './core.js';
 import { icon } from './icons.js';
 import { map, maplibregl, style, applyDim, setBase, restyle, orbit, orbiting, findHome, HOME_VIEW, padding, selected, setLayer, layers, COLOR, resetPaint } from './map.js';
 import { openTab, nextOpen } from './panel.js';
@@ -146,7 +146,7 @@ export const left = open => { document.body.classList.toggle('left-open', open);
 export function init() {
   on('toast', toast); on('ready', drawMeasure); on('mode', () => { if (cmp) paintCompare(); }); on('select', () => { orbit(false); if (phone() && S.selected !== null) left(false); drawBar(); if (cmp) paintCompare(); }); on('orbit', drawBar); on('photo', () => { drawBar(); if (cmp) paintCompare(); });
   on('pick', id => select(id)); on('bearing', b => { const n = $('#needle'); if (n) n.style.transform = `rotate(${-b}deg)`; });
-  on('tip', id => { const h = S.homes[id], c = classOf(h); $('#tip').innerHTML = `<b>Home ${id}</b><br>${CLASS[c].label}${c === 'missing' ? '' : `, ${pct(S.mode === 'alone' ? h.alone : h.overlap)}`}`; });
+  on('tip', id => { const h = S.homes[id], c = paint(h); $('#tip').innerHTML = `<b>Home ${id}</b><br>${CLASS[c].label}${c === 'missing' ? '' : `, ${pct(share(h))}`}`; });
   $('#bottom').addEventListener('click', e => { const b = e.target.closest('[data-b]')?.dataset.b; if (b) act(b); });
   $('#nav').addEventListener('click', e => { const b = e.target.closest('[data-n]')?.dataset.n; if (b) act(b); });
   $('#banner').addEventListener('click', e => { const { x, v } = e.target.closest('button')?.dataset ?? {}; if (x === 'close') { doneShape = true; drawMeasure(); } if (x === 'clear') { pts = []; doneShape = false; drawMeasure(); } if (x === 'done') stopMeasure(); if (x === 'uncompare') closeCompare(); if (v && v !== view) { view = v; paintCompare(); compareBanner(); place(); } });

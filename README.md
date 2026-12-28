@@ -19,7 +19,7 @@ Open http://localhost:8493. Nothing to install: the site is plain HTML, CSS and 
 | Outlines disagree | 75 |
 | Missing from Microsoft | 275 |
 
-Checking outlines one by one flags 523 homes. Joining units that share walls first flags 350, which is 33.1% fewer. Grouping cannot fix the 275 missing outlines, so the flags it can affect fall from 248 to 75. Fewer flags is not proof of accuracy.
+Checking outlines one by one flags 523 homes. Joining units that share walls first clears 175 of those and adds 2 new ones, which leaves 350, or 33.1% fewer. Grouping cannot fix the 275 missing outlines, so the flags it can affect fall from 248 to 75. Fewer flags is not proof of accuracy.
 
 A 2018 laser scan then acts as a third witness for those 350 homes:
 

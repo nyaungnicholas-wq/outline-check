@@ -13,7 +13,7 @@ export const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 export const phone = () => matchMedia('(max-width: 760px)').matches;
 export const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 export const num = n => n.toLocaleString('en-US');
-export const pct = v => Math.round(v * 100) + '%';
+export const pct = v => (v >= .495 && v < .5 ? 49 : Math.round(v * 100)) + '%';   // never round a failing share up to the pass line
 export const m = v => `${v < 10 ? v.toFixed(1) : num(Math.round(v))} m`;
 export const mft = v => `${m(v)} <span class="alt">${num(Math.round(v / .3048))} ft</span>`;
 export const area = v => `${num(Math.round(v))} m² <span class="alt">${num(Math.round(v * 10.7639))} sq ft</span>`;
@@ -43,7 +43,8 @@ export function inside([x, y], ring) {
 export async function load() {
   const d = await (await fetch('data/homes.json')).json();
   S.meta = d.meta; S.groups = d.groups; S.roofs = d.roofs;
-  S.homes = d.homes.map(h => ({ ...h, ring: pairs(h.ring) }));
+  // The file stores two decimals, so a share of 0.4997 arrives as 0.50. Keep it under the line it failed.
+  S.homes = d.homes.map(h => ({ ...h, ring: pairs(h.ring), overlap: !h.ok && h.code !== 'missing' ? Math.min(h.overlap, .499) : h.overlap }));
   S.ms = d.ms.map(pairs);
   // Small or edge buildings: drawn for context, never counted.
   S.extra = d.other.map(o => { const ring = pairs(o.ring); return { ...o, ring, c: [0, 1].map(k => ring.reduce((s, p) => s + p[k], 0) / ring.length), part: {}, extra: true }; });
@@ -65,6 +66,8 @@ export const paint = h => {
   if (h.code === 'missing') return 'missing';
   return h.alone < S.meta.rules.good ? 'conflict' : 'match';
 };
+// The overlap the current method uses. Every statistic, chart and filter reads this and paint().
+export const share = h => S.mode === 'alone' ? h.alone : h.overlap;
 export const why = h => ({
   match: `The county and Microsoft outlines share ${pct(h.overlap)} of their combined area. The pass line is 50%.`,
   attached: `The county draws this building as ${h.units} connected outlines. Judged together, they share ${pct(h.overlap)} with Microsoft's.${h.alone < .5 ? ` Alone, this one shares only ${pct(h.alone)} and would be flagged. Unit dividing lines are not checked.` : ''}`,
@@ -87,11 +90,11 @@ export const SAYS = {
 export function passes(h) {
   const f = S.filters;
   if (f.flag !== undefined && flagged(h) !== f.flag) return false;
-  if (f.cls && !f.cls.includes(classOf(h))) return false;
+  if (f.cls && !f.cls.includes(paint(h))) return false;
   if (f.says && h.says !== f.says) return false;
   if (f.zone && h.fhsz !== f.zone) return false;
   if (f.cluster !== undefined && S.clusterOf[h.id] !== f.cluster) return false;
-  if (f.overlap && !(h.overlap >= f.overlap[0] && h.overlap < f.overlap[1])) return false;
+  if (f.overlap && (h.code === 'missing' || !(share(h) >= f.overlap[0] && share(h) < f.overlap[1]))) return false;
   if (f.lacks && !f.lacks.ids.has(h.id)) return false;
   if (f.review && (S.review[h.id]?.status ?? 'open') !== f.review) return false;
   return true;
@@ -117,5 +120,5 @@ export function setReview(id, patch) {
 export const queue = () => S.homes.filter(h => !h.ok || S.review[h.id]?.flag);
 export const isOpen = h => (S.review[h.id]?.status ?? 'open') === 'open';
 
-export const setMode = mode => { if (mode !== S.mode) { S.mode = mode; emit('mode'); emit('filter'); } };
+export const setMode = mode => { if (mode !== S.mode) { S.mode = mode; if (mode === 'alone' && S.filters.cls?.[0] === 'attached') delete S.filters.cls; emit('mode'); emit('filter'); } };
 export const select = (id, opts = {}) => { S.selected = id; if (id === null) S.isolate = false; emit('select', opts); };

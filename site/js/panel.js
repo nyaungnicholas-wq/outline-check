@@ -1,5 +1,5 @@
 // Left panel: results, review queue and map layers.
-import { S, $, $$, on, emit, num, pct, CLASS, classOf, SAYS, STATUS, flagged, setFilter, clearFilters, setMode, shown, queue, isOpen, setReview, select, why, day, esc } from './core.js';
+import { S, $, $$, on, emit, num, pct, CLASS, classOf, SAYS, STATUS, flagged, paint, share, setFilter, clearFilters, setMode, shown, queue, isOpen, setReview, select, why, day, esc } from './core.js';
 import { icon } from './icons.js';
 import { flyIds, setLayer, layers, setBase, ZONE } from './map.js';
 
@@ -12,16 +12,17 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
 function results() {
   const { counts, alone_flagged: a, grouped_flagged: g, clusters, dates } = S.meta, f = S.filters, H = S.homes, alone = S.mode === 'alone', now = alone ? a : g;
-  const cls = { match: counts.match, attached: counts.attached, conflict: (counts.shifted ?? 0) + (counts.size ?? 0) + (counts.joined ?? 0), missing: counts.missing };
-  const bins = Array.from({ length: 20 }, (_, i) => H.filter(h => h.code !== 'missing' && Math.min(19, Math.floor(h.overlap * 20 + 1e-6)) === i).length), top = Math.max(...bins);
+  const cls = { match: 0, attached: 0, conflict: 0, missing: 0 }; for (const h of H) cls[paint(h)]++;
+  const cleared = H.filter(h => h.alone < S.meta.rules.good && h.ok).length, added = H.filter(h => h.alone >= S.meta.rules.good && !h.ok).length;
+  const bins = Array.from({ length: 20 }, (_, i) => H.filter(h => h.code !== 'missing' && Math.min(19, Math.floor(share(h) * 20 + 1e-6)) === i).length), top = Math.max(...bins);
   const has = { 'County outline': () => true, 'Microsoft outline': h => h.code !== 'missing', 'County height': h => h.h > 0, 'Laser scan of the roof': h => h.part.top !== undefined, '2026 aerial photo': h => h.photo.county2026 >= .99, 'Fire hazard zone checked': h => h.fhsz !== null, 'All neighbors inside the sample': h => !h.edge };
   const says = k => H.filter(h => h.says === k).length;
-  return `<p class="lead">Checks that a home's outline is right before a fire is simulated there. Compares county and Microsoft maps of the same homes.</p><h2>Homes flagged for review</h2>
+  return `<div class="hero"><p>Finds building outline errors before a wildfire simulation.</p><div class="big"><s>${a}</s>${icon('right', 26)}<b>${g}</b></div><p><b>${((a - g) / a * 100).toFixed(1)}% fewer flags</b> to check by hand</p><p class="sub">${num(H.length)} outlines analyzed in Chino Hills, California</p><button class="main" data-act="demo">${icon('play', 16)}Start 90-second demo</button></div><h2>Homes flagged for review</h2>
   <div class="seg" role="group" aria-label="How attached homes are judged"><button data-mode="alone" aria-pressed="${alone}">One by one</button><button data-mode="grouped" aria-pressed="${!alone}">Grouped by shared walls</button></div>
   <div class="count"><b id="big">${now}</b><span class="sub">of ${num(H.length)} homes</span></div>
-  <p class="sub">${alone ? `Each outline is compared alone. Attached homes look wrong because Microsoft draws the whole building.` : `Units that share a wall are compared as one building. That flags ${a - g} fewer homes than checking one by one, ${((a - g) / a * 100).toFixed(1)}% less. Leaving out the ${counts.missing} missing outlines, which grouping cannot fix, flags fall from ${a - counts.missing} to ${g - counts.missing}. Fewer flags is not proof of accuracy.`}</p>
+  <p class="sub">${alone ? `Each outline is compared alone. Attached homes look wrong because Microsoft draws the whole building.` : `Units that share a wall are compared as one building. Grouping clears ${cleared} flags and adds ${added} new ones, ${a - g} fewer in total. It cannot fix the ${counts.missing} missing outlines. Fewer flags is not proof of accuracy.`}</p>
   <div class="act"><button data-act="flagged" aria-pressed="${f.flag === true}">Show these ${now} on the map</button></div>
-  <h2>Checker results</h2><ul class="rows">${Object.keys(CLASS).map(k => row('c-' + k, CLASS[k].icon, CLASS[k].label, cls[k], H.length, `data-cls="${k}"`, same(f.cls, [k]))).join('')}</ul>
+  <h2>Checker results</h2><ul class="rows">${Object.keys(CLASS).filter(k => k !== 'attached' || !alone).map(k => row('c-' + k, CLASS[k].icon, CLASS[k].label, cls[k], H.length, `data-cls="${k}"`, same(f.cls, [k]))).join('')}</ul>
   <h2>What the laser scan adds</h2><p class="sub">A 2018 laser scan acts as a third witness for the ${g} homes flagged after grouping. It suggests a fix and never changes a result.</p>
   <ul class="rows" style="margin-top:6px">${['exists', 'county', 'microsoft', 'split', 'unclear', 'noroof'].map(k => row(k === 'microsoft' ? 'c-ms' : k === 'exists' || k === 'county' ? 'c-county' : '', SAYS[k].pick ? 'check' : 'info', SAYS[k].short, says(k), g, `data-says="${k}"`, f.says === k)).join('')}</ul>
   <h2>How well the outlines overlap</h2><div class="hist" role="group" aria-label="Homes by shared outline area">${bins.map((n, i) => `<button data-bin="${i}" class="${i < 10 ? 'c-conflict' : 'c-attached'}" aria-pressed="${same(f.overlap, [i / 20, i === 19 ? 1.01 : (i + 1) / 20])}" aria-label="${i * 5} to ${i * 5 + 5}% overlap: ${n} homes" title="${i * 5} to ${i * 5 + 5}%: ${num(n)} homes"><i style="height:${n / top * 100}%"></i></button>`).join('')}<span class="cut">Pass line 50%</span></div><div class="axis"><span>0%</span><span>100%</span></div>
@@ -84,6 +85,7 @@ export function init() {
     else if (d.home) select(+d.home);
     else if (d.show) { show = d.show; limit = 60; draw(); }
     else if (d.photo) { S.photo = d.photo; setBase(); draw(); emit('photo'); }
+    else if (d.act === 'demo') emit('demo');
     else if (d.act === 'flagged') toggle('flag', true);
     else if (d.act === 'next') nextOpen();
     else if (d.act === 'csv') exportCsv();
