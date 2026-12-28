@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Outline Check: is this home's data ready to simulate?</title>
+<meta name="description" content="Cross-checks two public building outlines for 1,851 homes in Chino Hills, California, and uses a laser scan to settle disagreements.">
+<meta name="robots" content="noindex"><meta name="color-scheme" content="dark light">
+<link rel="stylesheet" href="vendor/maplibre-gl.css"><link rel="stylesheet" href="css/app.css">
+<link rel="preload" href="fonts/geist-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%2314171a'/><path d='M8 21V10h11v4h5v7z' fill='none' stroke='%23ffd23f' stroke-width='2.5'/></svg>">
+</head><body>
+<a class="skip" href="#left">Skip to results</a>
+<div id="map" aria-label="Map of the sample neighborhood"></div>
+<div id="compare" hidden></div>
+<header id="top">
+  <div class="bar glass"><button id="b-left" class="ib" aria-expanded="true" aria-controls="left"></button>
+    <strong class="name">Outline Check</strong>
+    <form id="search" role="search"><label class="sr" for="q">Search by address or home number</label><span id="s-icon"></span><input id="q" type="search" placeholder="Find a home" autocomplete="off" maxlength="120"><div id="found" role="status" hidden></div></form></div>
+  <div class="bar glass right"><button id="b-tour" class="main"></button><button id="b-theme" class="ib"></button><button id="b-keys" class="ib"></button></div>
+</header>
+<aside id="left" class="panel glass" aria-label="Results and tools"><div class="tabs" role="tablist"></div><div class="scroll" id="tab-body" role="tabpanel" tabindex="-1"></div></aside>
+<aside id="right" class="panel glass" aria-label="Selected home" hidden></aside>
+<div id="chips" aria-live="polite"></div>
+<div id="bottom" class="bar glass" role="toolbar" aria-label="Map tools"></div>
+<div id="nav" class="glass" role="group" aria-label="Map controls"></div>
+<div id="banner" class="glass" hidden></div>
+<div id="tour" class="glass" hidden role="region" aria-label="Guided demo"></div>
+<div id="tip" class="glass" hidden></div><div id="toast" class="glass" role="status" hidden></div>
+<dialog id="keys" class="glass"></dialog>
+<div id="loading"><div><svg viewBox="0 0 64 64" width="72" height="72" aria-hidden="true"><path class="l1" d="M12 46V18h24v10h16v18z"/><path class="l2" d="M16 50V22h24v10h16v18z"/></svg><p id="load-text" role="status">Loading 1,851 homes</p></div></div>
+<noscript>This map needs JavaScript.</noscript>
+<script type="module" src="js/main.js"></script>
+</body></html>
