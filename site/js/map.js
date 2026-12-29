@@ -11,8 +11,6 @@ export const COLOR = {
 };
 export const ZONE = { 'Very High': '#5b2fb0', High: '#9b74e6', Moderate: '#dccbff' };
 export const SOURCE = { county: '#ffd23f', microsoft: '#46d0ff' };
-const county = y => `https://maps.sbcounty.gov/img/rest/services/y${y}_Cache/ImageServer/tile/{z}/{y}/{x}`;
-const NEAR = [-117.80, 33.945, -117.70, 34.035];
 export let map;
 export const layers = { buildings: true, county: true, microsoft: true, diff: true, walls: true, roofs: true, points: false, fhsz: false, fires: false };
 
@@ -23,7 +21,7 @@ const poly = (ring, properties, id) => ({ type: 'Feature', id, properties, geome
 export const homeFeatures = () => fc(S.homes.map(h => poly(h.ring, { id: h.id, g: h.g, h: h.part.typical ?? h.h, paint: paint(h) }, h.id)));
 
 export function style({ plain = false } = {}) {
-  const c = COLOR[S.theme], img = (tiles, extra) => ({ type: 'raster', tiles, tileSize: 256, bounds: NEAR, maxzoom: 20, ...extra });
+  const c = COLOR[S.theme];
   const { box } = S.meta, pad = 40, dx = pad / S.meta.kx, dy = pad / S.meta.ky;
   const [w, s, e, n] = [box[0] - dx, box[1] - dy, box[2] + dx, box[3] + dy];
   const vis = b => ({ visibility: b ? 'visible' : 'none' }), sat = S.base === 'satellite';
@@ -33,10 +31,8 @@ export function style({ plain = false } = {}) {
       : { 'sky-color': '#9cc3e0', 'horizon-color': '#e9f0f4', 'fog-color': '#dfe7ec', 'sky-horizon-blend': .6, 'horizon-fog-blend': .6, 'fog-ground-blend': .85 },
     light: { anchor: 'map', position: [1.3, 210, 40], intensity: .35, color: '#ffffff' },
     sources: {
-      usgs: { type: 'raster', tiles: ['https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}'], tileSize: 256, maxzoom: 16, attribution: 'USGS' },
+      usgs: { type: 'raster', tiles: ['https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}'], tileSize: 256, maxzoom: 16, attribution: 'Photos: USGS, USDA NAIP' },
       naip: { type: 'image', url: new URL('../data/naip2024.jpg', import.meta.url).href, coordinates: [[w, n], [e, n], [e, s], [w, s]] },
-      photo2026: img([county(2026)], { attribution: 'Photos: San Bernardino County' }),
-      photo2021: img([county(2021)], { attribution: 'Photos: San Bernardino County' }),
       osm: { type: 'vector', url: 'https://tiles.openfreemap.org/planet', attribution: '<a href="https://openfreemap.org">OpenFreeMap</a> © OpenMapTiles, © OpenStreetMap contributors' },
       ...(plain ? {} : { dem: { type: 'raster-dem', tiles: ['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'], encoding: 'terrarium', tileSize: 256, maxzoom: 14, attribution: 'Terrain: Mapzen, USGS' } }),
       homes: { type: 'geojson', data: homeFeatures(), attribution: 'Outlines: San Bernardino County, Microsoft' },
@@ -51,7 +47,6 @@ export function style({ plain = false } = {}) {
       { id: 'land', type: 'background', paint: { 'background-color': c.land } },
       { id: 'usgs', type: 'raster', source: 'usgs', layout: vis(sat), paint: { 'raster-saturation': -.15 } },
       { id: 'naip', type: 'raster', source: 'naip', layout: vis(sat) },
-      ...['2021', '2026'].map(y => ({ id: 'photo' + y, type: 'raster', source: 'photo' + y, layout: vis(sat && S.photo === y), paint: { 'raster-fade-duration': 150 } })),
       { id: 'water', type: 'fill', source: 'osm', 'source-layer': 'water', layout: vis(!sat), paint: { 'fill-color': c.water } },
       { id: 'park', type: 'fill', source: 'osm', 'source-layer': 'park', layout: vis(!sat), paint: { 'fill-color': c.attached, 'fill-opacity': .1 } },
       { id: 'roads', type: 'line', source: 'osm', 'source-layer': 'transportation', layout: { ...vis(!sat), 'line-cap': 'round', 'line-join': 'round' },
@@ -124,7 +119,7 @@ export function restyle() {
   map.once('style.load', ready);
 }
 
-// If the sharp county photo cannot be reached, fall back to the copy stored with the site.
+// Say so when an outside map service does not answer.
 function watchSources() {
   const bad = {}, good = {};
   map.on('data', e => { if (e.sourceId && e.tile && e.dataType === 'source') good[e.sourceId] = true; });
@@ -132,7 +127,6 @@ function watchSources() {
     const id = e.sourceId; if (!id) { console.error('map:', e.error?.message ?? e); return; }
     bad[id] = (bad[id] ?? 0) + 1;
     if (bad[id] !== 4 || good[id]) return;
-    if (id.startsWith('photo')) { S.photo = 'naip'; setBase(); emit('toast', 'The county photo is not responding. Showing the 2024 government photo saved with this site.'); emit('photo'); }
     if (id === 'dem') { map.setTerrain(null); emit('toast', 'Terrain is not responding. Showing flat ground.'); }
     if (id === 'osm') emit('toast', 'Street names are not responding. Everything else still works.');
   });
@@ -146,7 +140,6 @@ export function recolor() {
 export function setBase() {
   const sat = S.base === 'satellite', set = (id, v) => map.getLayer(id) && map.setLayoutProperty(id, 'visibility', v ? 'visible' : 'none');
   for (const id of ['usgs', 'naip']) set(id, sat);
-  for (const y of ['2021', '2026']) set('photo' + y, sat && S.photo === y);
   for (const id of ['water', 'park', 'roads']) set(id, !sat);
   const c = COLOR[S.theme];
   map.setPaintProperty('streets', 'text-color', sat ? '#ffffff' : c.text); map.setPaintProperty('streets', 'text-halo-color', sat ? '#101214' : c.halo);
@@ -159,7 +152,6 @@ export function resetPaint(mm = map) {
   mm.getSource('homes').setData(homeFeatures());
   mm.setPaintProperty('home-fill', 'fill-color', byStatus(c)); mm.setPaintProperty('home-line', 'line-color', byStatus(c));
   vis('home-fill', true); vis('home-line', layers.county); vis('ms-line', layers.microsoft); vis('county-line', true); vis('ms-fill', true);
-  for (const y of ['2021', '2026']) vis('photo' + y, S.base === 'satellite' && S.photo === y);
 }
 
 export function applyDim(move = true) {

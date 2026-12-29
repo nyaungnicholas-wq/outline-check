@@ -80,7 +80,7 @@ function drawMeasure() {
 
 // ---------- comparison slider ----------
 let cmp = null, split = .5;
-const VIEWS = { outlines: ['Outlines', 'Microsoft', 'County'], photos: ['Photos', '2021 photo', '2026 photo'], judge: ['Method', 'One by one', 'Grouped'] };
+const VIEWS = { outlines: ['Outlines', 'Microsoft', 'County'], judge: ['Method', 'One by one', 'Grouped'] };
 let view = 'outlines', was = '3d';
 function openCompare(v = view) {
   stopMeasure(); orbit(false); view = v; was = S.dim; if (S.dim === '3d') { S.dim = '2d'; applyDim(); }
@@ -107,9 +107,7 @@ function paintCompare() {
   const flagAlone = ['match', ['get', 'alone'], 1, c.conflict, 2, c.missing, c.match];
   resetPaint(map); resetPaint(m2);
   for (const [mm, right] of [[map, false], [m2, true]]) {
-    on2(mm, 'home-fill', view !== 'photos'); on2(mm, 'home-line', view === 'judge' || view === 'outlines' && right); on2(mm, 'ms-line', view === 'outlines' && !right || view === 'judge');
-    if (view === 'outlines') on2(mm, 'home-fill', false);
-    for (const y of ['2021', '2026']) on2(mm, 'photo' + y, S.base === 'satellite' && (view === 'photos' ? y === (right ? '2026' : '2021') : S.photo === y));
+    on2(mm, 'home-fill', view === 'judge'); on2(mm, 'home-line', view === 'judge' || view === 'outlines' && right); on2(mm, 'ms-line', view === 'outlines' && !right || view === 'judge');
   }
   for (const id of ['diff', 'county-line', 'ms-fill']) on2(map, id, false);
   const src = m2.getSource('homes');
@@ -118,7 +116,7 @@ function paintCompare() {
     map.getSource('homes').setData({ type: 'FeatureCollection', features: feats }); src.setData({ type: 'FeatureCollection', features: feats });
     for (const l of ['home-fill', 'home-line']) map.setPaintProperty(l, l === 'home-fill' ? 'fill-color' : 'line-color', flagAlone);
   }
-  if (view !== 'photos') m2.setPaintProperty('home-line', 'line-color', view === 'outlines' ? '#ffd23f' : ['match', ['get', 'paint'], 'attached', c.attached, 'conflict', c.conflict, 'missing', c.missing, c.match]);
+  m2.setPaintProperty('home-line', 'line-color', view === 'outlines' ? '#ffd23f' : ['match', ['get', 'paint'], 'attached', c.attached, 'conflict', c.conflict, 'missing', c.missing, c.match]);
   if (S.selected !== null) m2.setFilter('pick', ['==', ['get', 'id'], S.selected]);
 }
 export function closeCompare() {

@@ -16,7 +16,6 @@ export const readiness = h => [
   [h.ok, 'Outline passes the 50% overlap check', h.ok ? `The two sources share ${pct(h.overlap)}. This finds gross errors. It does not prove wall positions.` : SAYS[h.says].pick ? `Needs a decision. ${SAYS[h.says].fix}.` : `Needs a decision. ${SAYS[h.says].fix}.`],
   [h.part.top !== undefined && Math.abs(h.h - h.part.top) <= .5, 'County and scan heights within 0.5 m', h.part.top === undefined ? 'The scan has too few roof points here.' : `County ${m(h.h)}, scan ${m(h.part.top)}. The county does not say how it measured, so these may not be independent.`],
   [h.part.slope !== undefined, 'Roof shape measured', h.part.slope === undefined ? 'Too few flat roof patches to measure a slope.' : `${h.part.patches} roof patches, ${h.part.density} laser points per m².`],
-  [h.photo.county2026 >= .99, '2026 photo available', `Taken ${day(S.meta.dates.county_photo)}. Not compared with the outline automatically, so look for changes.`],
   [false, 'Recent laser scan', `This one was flown ${day(S.meta.dates.scan)}. Later building work is not in it.`],
   [!h.edge, 'All neighbors known', h.edge ? 'Close to the edge of the sample, so nearby buildings may be missing.' : 'All county outlines within 100 ft are in the sample.'],
   [false, 'Wind at the house', `The nearest official station is ${h.wx.km} km away.`],

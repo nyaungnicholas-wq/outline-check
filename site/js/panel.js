@@ -15,9 +15,9 @@ function results() {
   const cls = { match: 0, attached: 0, conflict: 0, missing: 0 }; for (const h of H) cls[paint(h)]++;
   const cleared = H.filter(h => h.alone < S.meta.rules.good && h.ok).length, added = H.filter(h => h.alone >= S.meta.rules.good && !h.ok).length;
   const bins = Array.from({ length: 20 }, (_, i) => H.filter(h => h.code !== 'missing' && Math.min(19, Math.floor(share(h) * 20 + 1e-6)) === i).length), top = Math.max(...bins);
-  const has = { 'County outline': () => true, 'Microsoft outline': h => h.code !== 'missing', 'County height': h => h.h > 0, 'Laser scan of the roof': h => h.part.top !== undefined, '2026 aerial photo': h => h.photo.county2026 >= .99, 'Fire hazard zone checked': h => h.fhsz !== null, 'All neighbors inside the sample': h => !h.edge };
+  const has = { 'County outline': () => true, 'Microsoft outline': h => h.code !== 'missing', 'County height': h => h.h > 0, 'Laser scan of the roof': h => h.part.top !== undefined, 'Fire hazard zone checked': h => h.fhsz !== null, 'All neighbors inside the sample': h => !h.edge };
   const says = k => H.filter(h => h.says === k).length;
-  return `<div class="hero"><p>Finds building outline errors before a wildfire simulation.</p><div class="big"><s>${a}</s>${icon('right', 26)}<b>${g}</b></div><p><b>${((a - g) / a * 100).toFixed(1)}% fewer flags</b> to check by hand</p><p class="sub">${num(H.length)} outlines analyzed in Chino Hills, California</p><button class="main" data-act="demo">${icon('play', 16)}Start 90-second demo</button></div><h2>Homes flagged for review</h2>
+  return `<div class="hero"><p>Finds building outline errors before a wildfire simulation.</p><div class="big"><s>${a}</s>${icon('right', 26)}<b>${g}</b></div><p><b>${((a - g) / a * 100).toFixed(1)}% fewer flags</b> to check by hand</p><p class="sub">${num(H.length)} outlines analyzed in Chino Hills, California</p><button class="main" data-act="demo">${icon('play', 16)}Start 90-second demo</button><div class="by"><p>Built by <b>Nicholas Nyaung</b>, high school student in Chino Hills</p><a href="https://github.com/nyaungnicholas-wq/outline-check">Source code</a><a href="https://github.com/nyaungnicholas-wq">GitHub</a><a href="mailto:nyaungnicholas@gmail.com">nyaungnicholas@gmail.com</a><a href="https://nicholasnyaung.com">nicholasnyaung.com</a><p>Unofficial. Not made by or for any insurance company.</p></div></div><h2>Homes flagged for review</h2>
   <div class="seg" role="group" aria-label="How attached homes are judged"><button data-mode="alone" aria-pressed="${alone}">One by one</button><button data-mode="grouped" aria-pressed="${!alone}">Grouped by shared walls</button></div>
   <div class="count"><b id="big">${now}</b><span class="sub">of ${num(H.length)} homes</span></div>
   <p class="sub">${alone ? `Each outline is compared alone. Attached homes look wrong because Microsoft draws the whole building.` : `Units that share a wall are compared as one building. Grouping clears ${cleared} flags and adds ${added} new ones, ${a - g} fewer in total. It cannot fix the ${counts.missing} missing outlines. Fewer flags is not proof of accuracy.`}</p>
@@ -29,9 +29,9 @@ function results() {
   <h2>Problem areas</h2><p class="sub">Groups of 6 or more flagged homes, each within 45 m of the next.</p><ul class="rows" style="margin-top:6px">${clusters.map((c, i) => row(c.codes.missing > c.homes.length / 2 ? 'c-missing' : 'c-conflict', 'flag', `Area ${i + 1}, mostly ${c.codes.missing > c.homes.length / 2 ? 'missing' : 'disagreeing'}`, c.homes.length, clusters[0].homes.length, `data-cluster="${i}"`, f.cluster === i)).join('')}</ul>
   <h2>Fire hazard zone</h2><p class="sub">Official state map, 2025. It rates the land, not the house.</p><ul class="rows" style="margin-top:6px">${['Very High', 'High', 'Moderate', 'NonWildland'].map(z => row('', 'flame', z === 'NonWildland' ? 'Outside mapped zones' : z, H.filter(h => h.fhsz === z).length, H.length, `data-zone="${z}"`, f.zone === z)).join('')}</ul>
   <h2>Data on hand</h2><p class="sub">Homes that have each input. Click one to see the homes without it.</p><ul class="rows" style="margin-top:6px">${Object.entries(has).map(([k, t]) => { const n = H.filter(t).length; return row('c-attached', n === H.length ? 'check' : 'alert', k, n, H.length, `data-lacks="${k}" ${n === H.length ? 'disabled style="cursor:default"' : ''}`, f.lacks?.name === k); }).join('')}</ul>
-  <h2>How old the data is</h2><dl>${[['Both outline sets', 'County 2021, Microsoft undated'], ['Laser scan', 'Flown ' + day(dates.scan)], ['County photo', day(dates.county_photo)], ['Government photo', day(dates.naip)]].map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>`;
+  <h2>How old the data is</h2><dl>${[['Both outline sets', 'County 2021, Microsoft undated'], ['Laser scan', 'Flown ' + day(dates.scan)], ['Government photo', day(dates.naip)]].map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>`;
 }
-results.has = { 'Microsoft outline': h => h.code === 'missing', 'Laser scan of the roof': h => h.part.top === undefined, 'All neighbors inside the sample': h => h.edge, 'County height': h => !(h.h > 0), '2026 aerial photo': h => h.photo.county2026 < .99, 'Fire hazard zone checked': h => h.fhsz === null };
+results.has = { 'Microsoft outline': h => h.code === 'missing', 'Laser scan of the roof': h => h.part.top === undefined, 'All neighbors inside the sample': h => h.edge, 'County height': h => !(h.h > 0), 'Fire hazard zone checked': h => h.fhsz === null };
 
 let show = 'open', limit = 60;
 function review() {
@@ -44,7 +44,7 @@ function review() {
 }
 
 const LAY = [['buildings', '3D buildings', 'County heights'], ['roofs', 'Scanned roofs', 'Real roof shape, zoom in to see it'], ['points', 'Laser points', 'Around the selected home'], ['county', 'County outlines', 'Colored by result'], ['microsoft', 'Microsoft outlines', 'Blue lines'], ['diff', 'Where they disagree', 'Selected building'], ['walls', 'Shared walls', 'Selected building, white'], ['fhsz', 'Fire hazard zones', 'CAL FIRE 2025'], ['fires', 'Past wildfires', 'Mapped edges, with year']];
-const lay = () => `<h2 style="margin-top:8px">Aerial photo</h2><div class="seg" role="group" aria-label="Photo year">${[['2026', '2026'], ['2021', '2021'], ['naip', '2024']].map(([k, t]) => `<button data-photo="${k}" aria-pressed="${S.photo === k}">${t}</button>`).join('')}</div><p class="sub" style="margin-top:8px">${{ 2026: 'County photo, May 23, 2026.', 2021: 'County photo from 2021, the same year as the county outlines.', naip: 'Government photo, May 6, 2024. Less sharp, but stored with this site so it works without the county server.' }[S.photo]}</p>
+const lay = () => `<h2 style="margin-top:8px">Aerial photo</h2><p class="sub">US government photo, May 6, 2024. Saved with this site.</p>
   <h2>Layers</h2><div class="lay">${LAY.map(([k, t, s]) => `<label><span>${t}</span><input class="sw-in" type="checkbox" role="switch" data-layer="${k}" ${layers[k] ? 'checked' : ''}><small>${s}</small></label>`).join('')}</div>
   <h2>Appearance</h2><div class="seg" role="group" aria-label="Theme">${[['dark', 'Dark'], ['light', 'Light']].map(([k, t]) => `<button data-theme-to="${k}" aria-pressed="${S.theme === k}">${t}</button>`).join('')}</div>
   <h2>Colors</h2><ul class="rows">${Object.values(CLASS).map((c, i) => `<li class="c-${Object.keys(CLASS)[i]}" style="display:flex;gap:9px;padding:5px 0"><span class="dot">${icon(c.icon, 17)}</span>${c.label}</li>`).join('')}${layers.fhsz ? Object.entries(ZONE).map(([k, c]) => `<li style="--c:${c};display:flex;gap:9px;padding:5px 0;align-items:center"><i class="sw" style="width:17px;height:12px;margin:0"></i>${k} fire hazard zone</li>`).join('') : ''}</ul>`;
@@ -84,7 +84,6 @@ export function init() {
     else if (d.themeTo) { if (d.themeTo !== S.theme) emit('theme'); }
     else if (d.home) select(+d.home);
     else if (d.show) { show = d.show; limit = 60; draw(); }
-    else if (d.photo) { S.photo = d.photo; setBase(); draw(); emit('photo'); }
     else if (d.act === 'demo') emit('demo');
     else if (d.act === 'flagged') toggle('flag', true);
     else if (d.act === 'next') nextOpen();

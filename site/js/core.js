@@ -2,7 +2,7 @@
 export const S = {
   homes: [], groups: [], ms: [], meta: null, extra: [],
   mode: 'grouped',          // 'grouped' judges attached units together, 'alone' judges each outline by itself
-  selected: null, filters: {}, theme: 'dark', dim: '3d', base: 'satellite', photo: '2026', isolate: false,
+  selected: null, filters: {}, theme: 'dark', dim: '3d', base: 'satellite', isolate: false,
 };
 const listeners = {};
 export const on = (name, fn) => (listeners[name] ??= []).push(fn);

@@ -126,22 +126,11 @@ function clip(ring, x0, y0, x1, y1) {
 let photoKey = '';
 async function loadPhoto() {
   if (S.base !== 'satellite') { hasPhoto = 0; photoKey = ''; map.triggerRepaint(); return; }
-  const key = S.photo + center.map(Math.round).join(); if (key === photoKey && hasPhoto) return;
+  const key = center.map(Math.round).join(); if (key === photoKey && hasPhoto) return;
   photoKey = key; const size = 2048, R = 200, c = document.createElement('canvas'); c.width = c.height = size;
-  const t = c.getContext('2d'), k = size / (2 * R);
+  const t = c.getContext('2d');
   const image = src => new Promise((ok, no) => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => ok(i); i.onerror = no; i.src = src; });
-  // The saved 2024 photo goes down first, so a missing county tile never leaves a hole.
   try { const i = await image('data/naip2024.jpg'), q = i.width / (S.meta.w + 80), [cx, cy] = center; t.drawImage(i, (cx + 40 - R) * q, (S.meta.h + 40 - cy - R) * q, 2 * R * q, 2 * R * q, 0, 0, size, size); if (key !== photoKey) return; upload(c); } catch { }
-  if (S.photo !== 'naip') {
-    const n = 2 ** 20, tx = x => (lon(x) + 180) / 360 * n, ty = y => (1 - Math.asinh(Math.tan(lat(y) * Math.PI / 180)) / Math.PI) / 2 * n;
-    const [cx, cy] = center, x0 = tx(cx - R), x1 = tx(cx + R), y0 = ty(cy + R), y1 = ty(cy - R), jobs = [];
-    for (let x = Math.floor(x0); x <= x1; x++) for (let y = Math.floor(y0); y <= y1; y++)
-      jobs.push(image(`https://maps.sbcounty.gov/img/rest/services/y${S.photo}_Cache/ImageServer/tile/20/${y}/${x}`).then(i => {
-        const a = (x - x0) / (x1 - x0) * size, b = (y - y0) / (y1 - y0) * size, w = size / (x1 - x0), hh = size / (y1 - y0); t.drawImage(i, a, b, w + 1, hh + 1); }).catch(() => {}));
-    await Promise.all(jobs);
-  }
-  if (key !== photoKey) return;
-  upload(c);
 }
 function upload(c) {
   gl.bindTexture(gl.TEXTURE_2D, tex); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);

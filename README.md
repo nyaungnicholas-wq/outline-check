@@ -1,5 +1,9 @@
 # Outline Check
 
+**Live site:** https://LIVE-outline-check
+
+Built by [Nicholas Nyaung](https://github.com/nyaungnicholas-wq), a high school student in Chino Hills, California. Contact: nyaungnicholas@gmail.com or [nicholasnyaung.com](https://nicholasnyaung.com). An AI coding tool wrote much of the code.
+
 An interactive 3D map that checks whether a home's public outline is good enough to simulate a fire there. It covers 1,851 real buildings in one part of Chino Hills, California.
 
 Unofficial student concept. Not made by or for any insurance company.
@@ -42,7 +46,7 @@ So 329 of the 350 come with a suggested fix. A person still decides.
 | `pipeline/fetch.py`, `build.py`, `grid.py` | Download the public data and measure every home. |
 | `pipeline/private/` | Raw downloads, including county parcel numbers. Never published, ignored by git. |
 | `tests/` | Data tests and browser tests. |
-| `docs/` | How it works, data sources, demo script, interview answers, message draft. |
+| `docs/` | How it works, data sources, data sources and limits. |
 
 ## Rebuild the data
 
