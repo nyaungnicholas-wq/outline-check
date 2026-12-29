@@ -2,3 +2,5 @@ pipeline/private/
 __pycache__/
 tests/shots/
 .venv/
+.vercel
+.env*

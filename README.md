@@ -1,6 +1,6 @@
 # Outline Check
 
-**Live site:** https://LIVE-outline-check
+**Live site:** https://outline-check.vercel.app
 
 Built by [Nicholas Nyaung](https://github.com/nyaungnicholas-wq), a high school student in Chino Hills, California. Contact: nyaungnicholas@gmail.com or [nicholasnyaung.com](https://nicholasnyaung.com). An AI coding tool wrote much of the code.
 
